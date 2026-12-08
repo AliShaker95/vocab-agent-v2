@@ -1,5 +1,10 @@
 # Log (newest on top)
 
+## 2026-12-09
+- Did: added psycopg (+ binary, tzdata) to requirements; ran `schema.sql` on Neon; wrote `backend/db/seed_words.py` and loaded the 434 words; `backend/test_db.py` row-count check (temporary).
+- Decisions: none new.
+- Left open: password hashing, tokens vs sessions; Python DB code to replace `known_words.json` and in-memory sessions; delete `test_db.py`.
+
 ## 2026-12-08
 - Did: planned the step 3 database; wrote `backend/db/schema.sql` (users, words, user_words, conversations, messages).
 - Decisions: 0013 raw SQL via psycopg, no ORM; 0014 five-table design; 0015 messages stored as full JSONB blocks; 0016 fixed vocab list (434 words, loaded once).
