@@ -1,4 +1,4 @@
-# State (updated 2026-12-01)
+# State (updated 2026-12-08)
 ## Status
 - Sample 4 plan (in order, so nothing gets rebuilt; 0012): 1 Measure cost DONE · 2 Separate agent from terminal DONE · 3 Database IN PROGRESS · 4 UI · 5 Deploy · 6 Cut cost · 7 README / write-up.
 - Working terminal agent (`backend/app`): tools `get_vocab`, `check_sentence` (LLM judge, saves learned words), `lookup_word` (Merriam-Webster).
@@ -7,13 +7,14 @@
 - Cost baseline (2026-11-10, claude-haiku-5-5, $0.10 in / $0.50 out per 1M tokens): 13 cycles, total $0.0224417, average $0.0017263 per cycle.
 
 ## In progress / unfinished
-- Step 3 Database: Neon project created (eu-central-1, Frankfurt), `DATABASE_URL` in `.env`, test query worked in Neon's SQL editor.
-- Undecided: how Python talks to Postgres (no data); password-hashing method; tokens vs sessions for login.
+- Step 3 Database: Neon project created (eu-central-1, Frankfurt), `DATABASE_URL` in `.env`. Schema written and committed: `backend/db/schema.sql`, 5 tables (0014); messages as role + content JSONB blocks (0015). Whether it has been run on Neon: no data.
+- Decided: raw SQL via psycopg with %s placeholders, no ORM (0013); words table filled once from `vocab_list.json` (434 words), app never adds words (0016).
+- Undecided: password-hashing method; tokens vs sessions for login.
 - Generated files (`output/cost_log.jsonl`, `scripts/results/*.json`, `evals/results/evals_results.json`): keep tracked or ignore? no data (still tracked).
 
 ## Next steps
-- Step 3: design tables (users, known_words, maybe conversations), then the Python database code.
-- Step 3: replace `known_words.json` with per-user Postgres tables; move `sessions.py` history into the database.
+- Step 3: add psycopg to `requirements.txt`; run `schema.sql` on Neon; one-time script to load `vocab_list.json` into words.
+- Step 3: Python database code; replace `known_words.json` with user_words; move `sessions.py` history into conversations/messages.
 - Step 4: React app in `frontend/`; stream live agent steps to the UI; send the dictionary audio link from code, not from the model (the model once mistyped the URL).
 - Step 6: cheaper model for some calls, prompt caching, history trimming (keep tool_use/tool_result pairs together), each checked with the judge eval (0010); make the cycle counter per learner.
 
