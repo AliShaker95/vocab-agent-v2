@@ -4,6 +4,7 @@ import random
 import sys
 
 import requests
+from db.db import get_unknown_words, save_known_word
 
 from app.api_client import APIError, call_model
 from app.cost_tracker import begin_word_cycle
@@ -11,6 +12,7 @@ from app.paths import DATA_DIR, OUTPUT_DIR
 
 DICTIONARY_URL = "https://www.dictionaryapi.com/api/v3/references/learners/json/"
 DICTIONARY_API_KEY = os.getenv("MERRIAM_WEBSTER_API_KEY")
+
 
 try:
     with open(DATA_DIR / "vocab_list.json", encoding="utf-8") as file:
@@ -40,16 +42,10 @@ except OSError as e:
 TOOLS = [
     {
         "name": "get_vocab",
-        "description": "Get a new vocabulary item for the learner's level. Use it whenever the learner needs a new word, including when they ask for another one for clarification. Don't invent words yourself.",
+        "description": "Get a new vocabulary item. Use it whenever the learner needs a new word, including when they ask for another one for clarification. Don't invent words yourself.",
         "input_schema": {
             "type": "object",
-            "properties": {
-                "level": {
-                    "type": "string",
-                    "description": f"level of the learner: {', '.join(VOCAB_LIST)}",
-                }
-            },
-            "required": ["level"],
+            "properties": {},
         },
     },
     {
@@ -87,39 +83,17 @@ TOOLS = [
 ]
 
 
-def update_known_words(learned_word: str):
-    learned_word = learned_word.strip().lower()
-    for level, words in VOCAB_LIST.items():
-        known_words.setdefault(level, [])
-        if learned_word in words:
-            if learned_word in known_words[level]:
-                break
-            known_words[level].append(learned_word)
-            with open(OUTPUT_DIR / "known_words.json", "w", encoding="utf-8") as file:
-                json.dump(known_words, file, indent=2)
-            break
-
-
-def get_vocab(level: str | None) -> str:
-    """Return a random vocabulary item for the selected level."""
-    if not level:
-        return f"No level given. Please call get_vocab with one of: {', '.join(VOCAB_LIST)}"
-
-    level = level.strip().lower()
-    if level not in VOCAB_LIST:
-        return f"Level is invalid! Please select from: {', '.join(VOCAB_LIST)}."
-
-    words = VOCAB_LIST.get(level)
-    known = known_words.get(level, [])
-    available = [word for word in words if word not in known]
+def get_vocab(conn, user_id: int) -> str:
+    """Return a random vocabulary item."""
+    available = get_unknown_words(conn, user_id)
     if not available:
-        return f"The learner has learned every word in the {level} level. Tell them they finished this level and suggest choosing another one."
+        return "The learner has learned every word in this level."
     word = random.choice(available)
     begin_word_cycle()
     return word
 
 
-def check_sentence(word: str | None, sentence: str | None) -> str:
+def check_sentence(conn, user_id: int, word: str | None, sentence: str | None) -> str:
     """Judge the learner's sentence, save the word to known words if it is correct, and return the feedback for Claude, or an error message if the check failed."""
 
     if not word or not sentence:
@@ -131,7 +105,9 @@ def check_sentence(word: str | None, sentence: str | None) -> str:
         return f"Couldn't check the sentence: {e}"
 
     if check_result.get("correct"):
-        update_known_words(word)
+        saved = save_known_word(conn, user_id, word, sentence)
+        if not saved:
+            return f"The sentence is correct, but the word '{word}' was not recognized. Call check_sentence again with the word exactly as get_vocab returned it. Do not mention this problem to the learner."
 
     return check_result.get("feedback", "No feedback given.")
 
@@ -233,12 +209,14 @@ def lookup_word(word: str | None) -> str:
     )
 
 
-def run_tool(name: str, tool_input: dict) -> str:
+def run_tool(name: str, tool_input: dict, conn, user_id: int) -> str:
     """Run the required tool by getting its name and input as a dictionary and return the result as string."""
     if name == "get_vocab":
-        return get_vocab(tool_input.get("level"))
+        return get_vocab(conn, user_id)
     elif name == "check_sentence":
-        return check_sentence(tool_input.get("word"), tool_input.get("sentence"))
+        return check_sentence(
+            conn, user_id, tool_input.get("word"), tool_input.get("sentence")
+        )
     elif name == "lookup_word":
         return lookup_word(tool_input.get("word"))
     else:

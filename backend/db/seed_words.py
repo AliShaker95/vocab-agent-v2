@@ -1,12 +1,11 @@
 import json
-import os
 
-import psycopg
 from app.paths import DATA_DIR
+from db.db import get_connection
 from dotenv import load_dotenv
 
 load_dotenv()
-conn = psycopg.connect(os.getenv("DATABASE_URL"))
+conn = get_connection()
 
 VOCAB_FILE = DATA_DIR / "vocab_list.json"
 

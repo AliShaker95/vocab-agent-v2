@@ -1,5 +1,7 @@
 import sys
 
+from db.db import get_connection, get_user_id
+
 from app.cost_tracker import resume_cycle_count
 from app.sessions import handle_message
 from app.tools import VOCAB_LIST
@@ -29,8 +31,11 @@ def main():
 
     user_input = f"My English level is {level}. Give me a vocabulary item to learn."
 
+    with get_connection() as conn:
+        user_id = get_user_id(conn, f"{level}@test.local")
+
     while True:
-        result = handle_message("admin", user_input)
+        result = handle_message(user_id, user_input)
         print(result["reply"])
 
         user_input = input("Type your message here:\n")

@@ -1,17 +1,21 @@
+from db.db import get_connection
+
 from app.agent import run_agent
 
 conversations = {}
 
 
-def handle_message(learner_id: str, text: str) -> dict:
+def handle_message(user_id: int, text: str) -> dict:
     """Add the learner's message to their conversation, run the agent on it, and return the reply and steps."""
-    if learner_id not in conversations:
-        conversations[learner_id] = []
+    with get_connection() as conn:
 
-    history = conversations[learner_id]
+        if user_id not in conversations:
+            conversations[user_id] = []
 
-    history.append({"role": "user", "content": text})
+        history = conversations[user_id]
 
-    results = run_agent(history)
+        history.append({"role": "user", "content": text})
 
-    return results
+        results = run_agent(history, conn, user_id)
+
+        return results

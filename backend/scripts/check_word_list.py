@@ -8,6 +8,7 @@ from app.agent import SYSTEM_PROMPT, run_agent
 from app.api_client import MODEL
 from app.paths import SCRIPTS_DIR
 from app.tools import VOCAB_LIST
+from db.db import get_connection, get_user_id
 
 FILE_NAME = SCRIPTS_DIR / "results" / "check_word_list_results.json"
 LEVELS = list(VOCAB_LIST)
@@ -33,20 +34,21 @@ MESSAGE = [
 def one_run(level: str) -> list:
     messages = copy.deepcopy(MESSAGE)
     messages[0]["content"] = messages[0]["content"].format(level=level)
-    run_agent(messages)
-    return messages
+    with get_connection() as conn:
+        run_agent(messages, conn, get_user_id(conn, f"{level}@test.local"))
+        return messages
 
 
 def get_word(messages: list) -> list:
-    vocab_call_id = None
+    vocab_call_ids = set()
     words = []
     for message in messages:
         if not isinstance(message["content"], list):
             continue
         for block in message["content"]:
             if block["type"] == "tool_use" and block["name"] == "get_vocab":
-                vocab_call_id = block["id"]
-            if block["type"] == "tool_result" and block["tool_use_id"] == vocab_call_id:
+                vocab_call_ids.add(block["id"])
+            if block["type"] == "tool_result" and block["tool_use_id"] in vocab_call_ids:
                 words.append(block["content"])
     return words
 
@@ -61,7 +63,9 @@ def get_reply(messages: list) -> str:
     )
 
 
-def classify(words: list, reply: str) -> str:
+def classify(words: list, reply: str, messages: list) -> str:
+    if messages[-1]["role"] != "assistant":
+        return "error"
     if not words:
         return "no_tool"
     if not reply:
@@ -115,7 +119,7 @@ def main():
                 messages = one_run(level)
                 words = get_word(messages)
                 reply = get_reply(messages)
-                result = classify(words, reply)
+                result = classify(words, reply, messages)
                 count[result] += 1
                 runs.append(
                     {
@@ -130,7 +134,7 @@ def main():
                     flagged.append({"result": result, "words": words, "reply": reply})
 
             print(
-                f"\n\n\n-----------------------{level.upper()}-----------------------\npass: {count['pass']}/{RUNS_PER_LEVEL} | fail: {count['fail']}/{RUNS_PER_LEVEL} | no_tool: {count['no_tool']}/{RUNS_PER_LEVEL} | no_reply: {count['no_reply']}/{RUNS_PER_LEVEL}\n\n"
+                f"\n\n\n-----------------------{level.upper()}-----------------------\npass: {count['pass']}/{RUNS_PER_LEVEL} | fail: {count['fail']}/{RUNS_PER_LEVEL} | no_tool: {count['no_tool']}/{RUNS_PER_LEVEL} | no_reply: {count['no_reply']}/{RUNS_PER_LEVEL} | error: {count['error']}/{RUNS_PER_LEVEL}\n\n"
             )
             for item in flagged:
                 print(
