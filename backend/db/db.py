@@ -34,7 +34,9 @@ def get_unknown_words(conn: psycopg.Connection, user_id: int):
     return [row[0] for row in rows]
 
 
-def save_known_word(conn: psycopg.Connection, user_id: int, word: str, sentence: str) -> bool:
+def save_known_word(
+    conn: psycopg.Connection, user_id: int, word: str, sentence: str
+) -> bool:
     """Save the word as learned. Return False if it isn't in the words table."""
     cursor = conn.execute(
         """

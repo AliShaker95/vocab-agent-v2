@@ -28,8 +28,7 @@ def main():
         print("Not a valid level!")
 
     resume_cycle_count()
-
-    user_input = f"My English level is {level}. Give me a vocabulary item to learn."
+    user_input = "Give me a vocabulary item to learn."
 
     with get_connection() as conn:
         user_id = get_user_id(conn, f"{level}@test.local")
@@ -38,7 +37,7 @@ def main():
         result = handle_message(user_id, user_input)
         print(result["reply"])
 
-        user_input = input("Type your message here:\n")
+        user_input = input('Type your message here:\nType "quit" anytime to quit.\n')
         while not user_input.strip():
             user_input = input("Type a valid input!\n")
 
