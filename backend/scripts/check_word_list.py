@@ -30,11 +30,12 @@ MESSAGE = [
 ]
 
 
-def one_run(level: str) -> list:
-    messages = copy.deepcopy(MESSAGE)
-    messages[0]["content"] = messages[0]["content"].format(level=level)
-    run_agent(messages)
-    return messages
+# def one_run(level: str) -> list:
+#     messages = copy.deepcopy(MESSAGE)
+#     messages[0]["content"] = messages[0]["content"].format(level=level)
+#     # should be updated
+#     run_agent(messages)
+#     return messages
 
 
 def get_word(messages: list) -> list:

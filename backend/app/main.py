@@ -8,32 +8,14 @@ LEVELS = VOCAB_LIST.keys()
 
 
 def main():
-    while True:
-        level = (
-            input(
-                f'Enter your English level from: {", ".join(LEVELS)}\nType "quit" anytime to quit.\n'
-            )
-            .strip()
-            .lower()
-        )
-
-        if level == "quit":
-            sys.exit()
-
-        if level in LEVELS:
-            break
-
-        print("Not a valid level!")
-
     resume_cycle_count()
-
-    user_input = f"My English level is {level}. Give me a vocabulary item to learn."
+    user_input = "Give me a vocabulary item to learn."
 
     while True:
-        result = handle_message("admin", user_input)
+        result = handle_message(1, user_input)
         print(result["reply"])
 
-        user_input = input("Type your message here:\n")
+        user_input = input('Type your message here:\nType "quit" anytime to quit.\n')
         while not user_input.strip():
             user_input = input("Type a valid input!\n")
 

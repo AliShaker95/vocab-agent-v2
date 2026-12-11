@@ -18,7 +18,7 @@ CREATE TABLE user_words (
     id SERIAL PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id),
     word_id INTEGER NOT NULL REFERENCES words(id),
-    sentence TEXT,
+    sentence TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (user_id, word_id)
 );
